@@ -1,0 +1,2483 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="dashboard">
+  <meta name="design-style" content="vitals">
+  <title>داشبورد تعاملی نقشه‌های راه سامانه مدیریت مجوزهای داروخانه</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&family=Figtree:wght@400;600;700;800&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Vitals) */
+      --background: #ffffff;
+      --surface-container-low: #f1f7f8;
+      --surface-container: #e3f1f3;
+      --surface-container-high: #d5e9ec;
+
+      /* Text */
+      --on-surface: #1b2b33;
+      --on-surface-variant: #46585f;
+
+      /* Rules */
+      --outline: #7b9198;
+      --outline-variant: #d5e3e5;
+
+      /* Accents */
+      --primary: #0f7c8a;
+      --primary-hover: #0c6570;
+      --on-primary: #ffffff;
+      --primary-container: #e3f1f3;
+      --on-primary-container: #0a5560;
+      --secondary: #1d5e3a;
+      --tertiary: #2e7d4f;
+      --error: #b3261e;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f7c8a;
+      --data-2: #2e7d4f;
+      --data-3: #b86e00;
+      --data-4: #5c5fb0;
+      --data-context: #b8c7ca;
+
+      /* Fonts (Vazirmatn first for Persian RTL + Vitals faces) */
+      --font-headline: 'Vazirmatn', 'Figtree', sans-serif;
+      --font-body: 'Vazirmatn', 'Atkinson Hyperlegible', sans-serif;
+      --font-label: 'Vazirmatn', 'Figtree', sans-serif;
+
+      /* Shape */
+      --rounded: 0.625rem;
+      --rounded-lg: 0.875rem;
+      --rounded-full: 9999px;
+
+      /* Style effects */
+      --top-bar: 6px solid var(--primary);
+      --status-bar-width: 4px;
+      --card-border: 1px solid var(--outline-variant);
+      --card-lift: 0 1px 2px rgb(27 43 51 / 0.05), 0 6px 16px rgb(27 43 51 / 0.05);
+      --chip-ok-bg: color-mix(in srgb, var(--tertiary) 14%, var(--background));
+      --chip-warn-bg: color-mix(in srgb, var(--data-3) 14%, var(--background));
+      --chip-alert-bg: color-mix(in srgb, var(--error) 10%, var(--background));
+      --range-band-fill: color-mix(in srgb, var(--tertiary) 12%, transparent);
+      --focus-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 24%, transparent);
+
+      /* Shared semantic & focus tokens */
+      --positive: #2e7d4f;
+      --warning: #b86e00;
+      --focus: var(--primary);
+
+      /* Dashboard type scale */
+      --display-size: clamp(1.65rem, 1.3rem + 1.25vw, 2.25rem);
+      --headline-size: clamp(1.2rem, 1.05rem + 0.55vw, 1.5rem);
+      --subhead-size: clamp(1.02rem, 0.96rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.78rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--surface-container-low);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.65;
+      letter-spacing: 0;
+    }
+    header { position: static !important; }
+    button, input, select, textarea {
+      font-family: inherit;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+
+    .page-shell {
+      border-top: var(--top-bar);
+      min-height: 100vh;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1280px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+      box-shadow: var(--focus-shadow);
+    }
+
+    /* Header Block (No top bar, no progress indicator, no version badge) */
+    .hero-header {
+      background: var(--background);
+      border: var(--card-border);
+      border-inline-start: var(--status-bar-width) solid var(--primary);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg) var(--space-xl);
+      box-shadow: var(--card-lift);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .hero-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .source-credit-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+    }
+
+    .portal-text-note {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      color: var(--on-surface-variant);
+      font-size: var(--label-size);
+      font-weight: 600;
+    }
+
+    .title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 800;
+      line-height: 1.25;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .lede {
+      font-size: 1.05rem;
+      line-height: 1.7;
+      color: var(--on-surface-variant);
+      max-width: 72ch;
+      margin: 0;
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .status-card {
+      background: var(--background);
+      border: var(--card-border);
+      border-inline-start: var(--status-bar-width) solid var(--primary);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      box-shadow: var(--card-lift);
+    }
+    .status-card[data-status="ok"] { border-inline-start-color: var(--tertiary); }
+    .status-card[data-status="warn"] { border-inline-start-color: var(--warning); }
+    .status-card[data-status="alert"] { border-inline-start-color: var(--error); }
+
+    .kpi-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      color: var(--on-surface-variant);
+    }
+
+    .kpi-value {
+      font-family: var(--font-headline);
+      font-size: clamp(1.35rem, 1.1rem + 0.7vw, 1.75rem);
+      font-weight: 800;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.25;
+    }
+
+    .kpi-caption {
+      font-size: 0.84rem;
+      color: var(--on-surface-variant);
+      line-height: 1.5;
+    }
+    .kpi-caption[data-status="ok"] { color: var(--secondary); font-weight: 600; }
+    .kpi-caption[data-status="alert"] { color: var(--error); font-weight: 600; }
+
+    /* Section Headings */
+    .section-block {
+      display: grid;
+      gap: var(--space-md);
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded-lg);
+      padding: clamp(1rem, 2vw, 1.5rem);
+      box-shadow: var(--card-lift);
+      position: relative;
+    }
+    .section-block::before {
+      content: "";
+      position: absolute;
+      inset-inline-start: 0;
+      top: 1.15rem;
+      bottom: 1.15rem;
+      width: 4px;
+      border-radius: 0 4px 4px 0;
+      background: var(--primary);
+      opacity: .8;
+    }
+    .section-block + .section-block { margin-top: .15rem; }
+    .portal-link {
+      color: var(--primary-hover);
+      font-weight: 700;
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 3px;
+    }
+    .portal-link:hover { color: var(--secondary); }
+    .table-context-note {
+      color: var(--on-surface-variant);
+      font-size: .82rem;
+      margin-inline-start: auto;
+    }
+    .contact-panel {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-inline-start: 4px solid var(--secondary);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+    }
+    .contact-panel h2 { margin: 0 0 .25rem; font-size: 1.05rem; }
+    .contact-panel p { margin: 0; color: var(--on-surface-variant); font-size: .9rem; }
+    .contact-number { direction: ltr; unicode-bidi: isolate; font-weight: 800; font-size: 1.2rem; color: var(--on-surface); }
+    .contact-extension { color: var(--secondary); font-weight: 700; }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    .section-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 800;
+      color: var(--on-surface);
+      margin: 0;
+      line-height: 1.3;
+    }
+
+    .section-subtitle {
+      font-size: 0.94rem;
+      color: var(--on-surface-variant);
+      margin: var(--space-xs) 0 0 0;
+      max-width: 68ch;
+    }
+
+    /* 6-Roadmap Selector Grid */
+    .roadmap-nav-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+
+    .roadmap-tab {
+      text-align: start;
+      background: var(--background);
+      border: var(--card-border);
+      border-bottom: 3px solid transparent;
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      min-height: 44px;
+      transition: background-color var(--dur-short) var(--ease-out),
+                  border-color var(--dur-short) var(--ease-out),
+                  transform var(--dur-micro) var(--ease-out);
+    }
+
+    .roadmap-tab:hover {
+      background: var(--surface-container);
+      border-color: var(--outline);
+    }
+
+    .roadmap-tab[aria-selected="true"] {
+      background: var(--background);
+      border-color: var(--primary);
+      border-bottom: 4px solid var(--primary);
+      box-shadow: var(--card-lift);
+    }
+
+    .roadmap-tab-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs);
+    }
+
+    .roadmap-num-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: var(--rounded);
+      background: var(--surface-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: 0.85rem;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .roadmap-tab[aria-selected="true"] .roadmap-num-badge {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .roadmap-step-count {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--on-surface-variant);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .roadmap-tab-title {
+      font-family: var(--font-headline);
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--on-surface);
+      line-height: 1.4;
+    }
+
+    .roadmap-tab-portal {
+      font-size: 0.76rem;
+      color: var(--on-primary-container);
+      font-weight: 600;
+    }
+
+    /* Interactive Step-by-Step Workspace */
+    .workspace-panel {
+      background: var(--background);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      box-shadow: var(--card-lift);
+      overflow: hidden;
+    }
+
+    .roadmap-banner {
+      background: var(--surface-container-low);
+      border-bottom: var(--card-border);
+      padding: var(--space-lg);
+      display: grid;
+      grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .banner-main {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .banner-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      background: var(--chip-ok-bg);
+      color: var(--secondary);
+      line-height: 1.4;
+    }
+    .chip[data-status="info"] {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .chip[data-status="warn"] {
+      background: var(--chip-warn-bg);
+      color: var(--on-surface);
+    }
+    .chip[data-status="alert"] {
+      background: var(--chip-alert-bg);
+      color: var(--error);
+    }
+
+    .banner-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 800;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .banner-summary {
+      margin: 0;
+      color: var(--on-surface-variant);
+      font-size: 0.96rem;
+      line-height: 1.65;
+    }
+
+    .banner-meta-box {
+      background: var(--background);
+      border: var(--card-border);
+      border-inline-start: var(--status-bar-width) solid var(--primary);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+      border-bottom: 1px solid var(--outline-variant);
+      padding-bottom: var(--space-xs);
+      font-size: 0.86rem;
+    }
+    .meta-row:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+    .meta-key { color: var(--on-surface-variant); font-weight: 600; }
+    .meta-val { color: var(--on-surface); font-weight: 700; text-align: end; }
+
+    /* Workspace 2-column Stepper + Detail */
+    .workspace-columns {
+      display: grid;
+      grid-template-columns: minmax(260px, 0.95fr) minmax(0, 1.55fr);
+      min-height: 440px;
+    }
+
+    .steps-rail {
+      background: var(--background);
+      border-inline-end: var(--card-border);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .rail-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 var(--space-xs) var(--space-sm) var(--space-xs);
+      border-bottom: 1px solid var(--outline-variant);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      color: var(--on-surface-variant);
+    }
+
+    .step-item-btn {
+      width: 100%;
+      text-align: start;
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      border-inline-start: var(--status-bar-width) solid transparent;
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      cursor: pointer;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: var(--space-sm);
+      align-items: center;
+      min-height: 48px;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .step-item-btn:hover {
+      background: var(--surface-container-low);
+    }
+
+    .step-item-btn[aria-current="step"] {
+      background: var(--surface-container-low);
+      border-color: var(--primary);
+      border-inline-start-color: var(--primary);
+    }
+
+    .step-index-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: var(--rounded-full);
+      background: var(--surface-container);
+      color: var(--on-primary-container);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: 0.85rem;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .step-item-btn[aria-current="step"] .step-index-dot {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .step-item-btn[data-done="true"] .step-index-dot {
+      background: var(--tertiary);
+      color: var(--on-primary);
+    }
+
+    .step-btn-text {
+      display: grid;
+      gap: 2px;
+    }
+
+    .step-btn-title {
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: var(--on-surface);
+      line-height: 1.35;
+    }
+
+    .step-btn-role {
+      font-size: 0.78rem;
+      color: var(--on-surface-variant);
+    }
+
+    .step-done-mark {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--secondary);
+    }
+
+    /* Active Step Detail Pane */
+    .step-detail-pane {
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-lg);
+      background: var(--background);
+    }
+
+    .step-detail-content {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .step-detail-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .step-heading {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 800;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .step-desc {
+      margin: 0;
+      color: var(--on-surface);
+      line-height: 1.75;
+    }
+
+    .detail-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .callout-box {
+      background: var(--primary-container);
+      border-inline-start: var(--status-bar-width) solid var(--primary);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      color: var(--on-primary-container);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .callout-box[data-status="alert"] {
+      background: var(--chip-alert-bg);
+      border-inline-start-color: var(--error);
+      color: var(--on-surface);
+    }
+    .callout-box[data-status="ok"] {
+      background: var(--chip-ok-bg);
+      border-inline-start-color: var(--tertiary);
+      color: var(--on-surface);
+    }
+
+    .callout-title {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: 0.92rem;
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .callout-box[data-status="alert"] .callout-title { color: var(--error); }
+    .callout-box[data-status="ok"] .callout-title { color: var(--secondary); }
+
+    .clean-list {
+      margin: 0;
+      padding-inline-start: 1.2rem;
+      display: grid;
+      gap: var(--space-xs);
+      font-size: 0.9rem;
+      line-height: 1.6;
+    }
+
+    /* Readiness Checklist inside Step Detail */
+    .checklist-card {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .checklist-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .checklist-title {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .checklist-items {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      cursor: pointer;
+      min-height: 44px;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .check-row:hover { background: var(--surface-container); }
+
+    .check-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 3px;
+      accent-color: var(--primary);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .check-row span {
+      font-size: 0.9rem;
+      color: var(--on-surface);
+      line-height: 1.5;
+    }
+    .check-row input:checked + span {
+      color: var(--secondary);
+      font-weight: 600;
+    }
+
+    /* Step Footer Navigation */
+    .step-nav-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding-top: var(--space-md);
+      border-top: 1px solid var(--outline-variant);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      border-radius: var(--rounded);
+      padding: 0.6rem var(--space-md);
+      min-height: 44px;
+      font-family: var(--font-label);
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--background);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-container-low);
+    }
+
+    .btn-ghost {
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      border-color: var(--outline-variant);
+    }
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--surface-container);
+    }
+
+    /* Thematic Explorer & Filter Controls */
+    .explorer-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: stretch;
+    }
+
+    .panel-card {
+      background: var(--background);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      box-shadow: var(--card-lift);
+      display: grid;
+      gap: var(--space-md);
+      align-content: start;
+    }
+
+    .card-wrapper { container-type: inline-size; }
+
+    /* Form Controls — visible label above inputs, aligned on bottom edge */
+    .filters-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+      gap: var(--space-md);
+      align-items: end;
+      background: var(--background);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      box-shadow: var(--card-lift);
+    }
+
+    .field-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .field-label {
+      font-family: var(--font-label);
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    .input-control, .select-control {
+      width: 100%;
+      min-height: 44px;
+      background: var(--background);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      padding: 0.5rem var(--space-md);
+      color: var(--on-surface);
+      font-size: 0.92rem;
+    }
+    .select-control {
+      padding-inline-end: var(--space-xl);
+    }
+    .input-control:focus, .select-control:focus {
+      border-color: var(--primary);
+    }
+
+    /* Interactive Chart */
+    .chart-container {
+      min-height: 280px;
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      font-weight: 600;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+    .swatch-national { background: var(--data-1); }
+    .swatch-legacy { background: var(--data-3); }
+    .swatch-direct { background: var(--data-2); }
+
+    .svg-chart {
+      width: 100%;
+      height: auto;
+      min-height: 230px;
+      display: block;
+    }
+
+    .chart-bar-group {
+      cursor: pointer;
+    }
+    .chart-bar-group:hover rect.bar-fill {
+      opacity: 0.86;
+    }
+
+    /* Decision Helper ("تشخیص سریع مسیر درست") */
+    .decision-options {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .radio-pill-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .scenario-btn {
+      width: 100%;
+      text-align: start;
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .scenario-btn:hover { background: var(--surface-container); }
+    .scenario-btn[aria-pressed="true"] {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      color: var(--on-primary-container);
+      font-weight: 700;
+    }
+
+    .decision-result {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-inline-start: var(--status-bar-width) solid var(--tertiary);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    /* Filterable Process Table */
+    .table-wrap {
+      background: var(--background);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      box-shadow: var(--card-lift);
+      overflow-x: auto;
+    }
+
+    .table-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding: var(--space-md) var(--space-lg);
+      border-bottom: var(--card-border);
+      background: var(--background);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 720px;
+      text-align: start;
+    }
+
+    thead th {
+      background: var(--surface-container-low);
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+      text-align: start;
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+      vertical-align: top;
+      font-size: 0.9rem;
+      color: var(--on-surface);
+    }
+
+    tbody tr:hover {
+      background: var(--surface-container-low);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .empty-state {
+      padding: var(--space-xl) var(--space-lg);
+      text-align: center;
+      display: grid;
+      gap: var(--space-sm);
+      justify-items: center;
+      color: var(--on-surface-variant);
+    }
+
+    /* Roles & Comparison Section */
+    .two-col-asymmetric {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+    }
+
+    .roles-chips-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+
+    .role-filter-btn {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded-full);
+      padding: var(--space-xs) var(--space-md);
+      min-height: 44px;
+      cursor: pointer;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out);
+    }
+    .role-filter-btn:hover { background: var(--surface-container); }
+    .role-filter-btn[aria-pressed="true"] {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .compare-box {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-inline-start: var(--status-bar-width) solid var(--data-1);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+    }
+    .compare-box[data-variant="legacy"] {
+      border-inline-start-color: var(--data-3);
+    }
+
+    /* Footer */
+    .page-footer {
+      background: var(--background);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      font-size: 0.86rem;
+      color: var(--on-surface-variant);
+    }
+
+    .footer-source {
+      font-weight: 700;
+      color: var(--on-surface);
+    }
+
+    .inline-status-msg {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--secondary);
+    }
+
+    /* Container queries */
+    @container (max-width: 440px) {
+      .detail-cards-grid { grid-template-columns: 1fr; }
+    }
+
+    /* Responsive mobile layout */
+    @media (max-width: 960px) {
+      .roadmap-banner { grid-template-columns: 1fr; }
+      .workspace-columns { grid-template-columns: 1fr; }
+      .steps-rail {
+        border-inline-end: 0;
+        border-bottom: var(--card-border);
+      }
+      .explorer-grid { grid-template-columns: 1fr; }
+      .two-col-asymmetric { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        grid-template-columns: 1fr;
+        padding: var(--space-sm);
+        gap: var(--space-md);
+      }
+      .hero-header, .panel-card, .filters-bar {
+        padding: var(--space-md);
+      }
+      .step-detail-pane { padding: var(--space-md); }
+    }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <main class="page-grid">
+
+      <!-- Main Title Header (No top progress bar, no version label) -->
+      <header class="hero-header">
+        <div class="hero-meta-row">
+          <span class="source-credit-pill">
+            <i data-lucide="building-2" width="16" height="16" aria-hidden="true"></i>
+            <span>منبع: معاونت غذا و دارو دانشگاه علوم پزشکی کرمانشاه</span>
+          </span>
+          <span class="portal-text-note">
+            <i data-lucide="globe" width="15" height="15" aria-hidden="true"></i>
+            <span>دسترسی سریع:
+              <a class="portal-link" href="https://mojavez.ir/" target="_blank" rel="noopener noreferrer"><bdi dir="ltr">درگاه ملی مجوزها</bdi></a>
+              <span aria-hidden="true"> · </span>
+              <a class="portal-link" href="https://my.fda.gov.ir/" target="_blank" rel="noopener noreferrer"><bdi dir="ltr">سامانه تخصصی سازمان غذا و دارو</bdi></a>
+            </span>
+          </span>
+        </div>
+        <h1 class="title">داشبورد تعاملی نقشه‌های راه سامانه مدیریت مجوزهای داروخانه</h1>
+        <p class="lede">
+          پیمایش گام‌به‌گام و کاوش موضوعی فرآیندهای ۶گانه تأسیس، امتیازگیری، صدور مجوز جدید، خوداظهاری با شناسه یکتا، معرفی مسئول فنی و خدمات پس از تأسیس داروخانه بدون نیاز به مراجعه حضوری.
+        </p>
+      </header>
+
+      <!-- Top-line KPI Summary Strip -->
+      <section class="kpi-grid" aria-label="شاخص‌های کلیدی سامانه">
+        <div class="status-card" data-status="info">
+          <span class="kpi-label">دامنه پوشش راهنما</span>
+          <span class="kpi-value">۶ نقشه راه</span>
+          <span class="kpi-caption">از تکمیل پروفایل تا تغییرات پس از تأسیس</span>
+        </div>
+        <div class="status-card" data-status="alert">
+          <span class="kpi-label">مهلت طلایی انتقال</span>
+          <span class="kpi-value">۴۸ ساعت</span>
+          <span class="kpi-caption" data-status="alert">عدم ورود به سامانه تخصصی = رد خودکار درخواست</span>
+        </div>
+        <div class="status-card" data-status="ok">
+          <span class="kpi-label">بسترهای اجرایی</span>
+          <span class="kpi-value">۲ درگاه متصل</span>
+          <span class="kpi-caption" data-status="ok">درگاه ملی (<bdi dir="ltr">mojavez.ir</bdi>) و تخصصی (<bdi dir="ltr">my.fda.gov.ir</bdi>)</span>
+        </div>
+        <div class="status-card" data-status="warn">
+          <span class="kpi-label">شرط زمانی آیین‌نامه‌ای</span>
+          <span class="kpi-value">۱ سال سابقه</span>
+          <span class="kpi-caption">الزامی برای جابجایی مکان و معرفی جانشین مؤسس</span>
+        </div>
+      </section>
+
+      <!-- Section 1: 6-Roadmap Step-by-Step Interactive Explorer -->
+      <section class="section-block" id="roadmaps-section" aria-labelledby="roadmaps-heading">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title" id="roadmaps-heading">پیمایش گام‌به‌گام ۶ نقشه راه سامانه</h2>
+            <p class="section-subtitle">
+              هر نقشه راه را انتخاب کنید تا مراحل اجرایی، نقش مسئول، مدارک الزامی، قواعد کنترلی و چک‌لیست آمادگی آن گام را مرور کنید.
+            </p>
+          </div>
+          <span class="inline-status-msg" id="checklist-summary-label"></span>
+        </div>
+
+        <!-- 6 Roadmap Selector Tabs -->
+        <div class="roadmap-nav-grid" id="roadmap-tabs" role="tablist" aria-label="انتخاب نقشه راه"></div>
+
+        <!-- Interactive Stepper & Step Detail Workspace -->
+        <div class="workspace-panel card-wrapper">
+          <div class="roadmap-banner" id="roadmap-banner"></div>
+          <div class="workspace-columns">
+            <div class="steps-rail" id="steps-rail" aria-label="مراحل نقشه راه انتخاب‌شده"></div>
+            <div class="step-detail-pane" id="step-detail-pane" aria-live="polite"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 2: Thematic Filters, Visual Distribution & Decision Helper -->
+      <section class="section-block" id="thematic-section" aria-labelledby="thematic-heading">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title" id="thematic-heading">کاوش موضوعی، تشخیص مسیر و فهرست جامع فرآیندها</h2>
+            <p class="section-subtitle">
+              فرآیندها را بر اساس بستر شروع، مسیر سامانه تخصصی یا نیاز به کمیسیون فیلتر کنید و مسیر صحیح ثبت درخواست خود را بیابید.
+            </p>
+          </div>
+        </div>
+
+        <!-- Filters Bar -->
+        <div class="filters-bar">
+          <div class="field-group">
+            <label class="field-label" for="search-process">جستجو در فرآیندها و ضوابط</label>
+            <input type="text" id="search-process" class="input-control" placeholder="مثلاً: مسئول فنی، حقوقی، جابجایی، امتیاز..." oninput="handleFilterChange()">
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="filter-portal">بستر شروع درخواست</label>
+            <select id="filter-portal" class="select-control" onchange="handleFilterChange()">
+              <option value="all">همه بسترها</option>
+              <option value="national-new">درگاه ملی مجوزها — صفحه اصلی (صدور / تمدید)</option>
+              <option value="national-legacy">درگاه ملی مجوزها — مجوزهای قدیمی (شناسه یکتا)</option>
+              <option value="direct-fda">مستقیم در سامانه تخصصی (my.fda.gov.ir)</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="filter-commission">وضعیت کمیسیون</label>
+            <select id="filter-commission" class="select-control" onchange="handleFilterChange()">
+              <option value="all">همه وضعیت‌ها</option>
+              <option value="yes">مشمول کمیسیون (یا احتمالی)</option>
+              <option value="no">بدون نیاز به کمیسیون</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="filter-roadmap">فیلتر بر اساس نقشه راه</label>
+            <select id="filter-roadmap" class="select-control" onchange="handleFilterChange()">
+              <option value="all">همه نقشه‌های راه</option>
+              <option value="1">۱. پیش‌نیازها و پروفایل</option>
+              <option value="2">۲. ثبت امتیاز سوابق</option>
+              <option value="3">۳. صدور مجوز جدید و تمدید</option>
+              <option value="4">۴. خوداظهاری و شناسه یکتا</option>
+              <option value="5">۵. معرفی مسئول فنی و شروع به کار</option>
+              <option value="6">۶. تغییرات و خدمات پس از تأسیس</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Analytics Chart + Decision Helper -->
+        <div class="explorer-grid">
+          <div class="panel-card">
+            <div>
+              <h3 class="step-heading">توزیع فرآیندهای سامانه بر اساس بستر آغاز</h3>
+              <p class="section-subtitle">برای فیلتر خودکار جدول، روی هر ستون نمودار کلیک کنید.</p>
+            </div>
+            <div class="chart-legend">
+              <span class="legend-item"><span class="legend-swatch swatch-national"></span><span>درگاه ملی (صدور/تمدید)</span></span>
+              <span class="legend-item"><span class="legend-swatch swatch-legacy"></span><span>درگاه ملی (شناسه یکتا)</span></span>
+              <span class="legend-item"><span class="legend-swatch swatch-direct"></span><span>مستقیم در سامانه تخصصی</span></span>
+            </div>
+            <div class="chart-container" id="portal-chart-container"></div>
+          </div>
+
+          <div class="panel-card">
+            <div>
+              <h3 class="step-heading">تشخیص سریع مسیر درست ثبت درخواست</h3>
+              <p class="section-subtitle">وضعیت فعلی خود را انتخاب کنید تا نقطه شروع دقیق و نقشه راه مرتبط نمایش داده شود.</p>
+            </div>
+            <div class="decision-options" id="decision-scenarios"></div>
+            <div class="decision-result" id="decision-result"></div>
+          </div>
+        </div>
+
+        <!-- Process Directory Table -->
+        <div class="table-wrap">
+          <div class="table-toolbar">
+            <span class="step-heading" id="table-count-label">فهرست فرآیندها</span>
+            <span class="table-context-note" id="table-context-note" aria-live="polite">نمایش همه فرآیندها</span>
+            <button type="button" class="btn btn-ghost" onclick="resetFilters()">پاک کردن فیلترها</button>
+          </div>
+          <div id="process-table-container"></div>
+        </div>
+      </section>
+
+      <!-- Section 3: Roles Matrix & Issuance vs Self-Declaration Comparison -->
+      <section class="section-block" aria-labelledby="roles-heading">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title" id="roles-heading">نقش‌های کاربری در گردش کار و مقایسه صدور با خوداظهاری</h2>
+            <p class="section-subtitle">
+              وظیفه دقیق هر یک از ۹ نقش در سامانه تخصصی و تفاوت بنیادین دو مسیر صدور جدید و خوداظهاری را بررسی کنید.
+            </p>
+          </div>
+        </div>
+
+        <div class="two-col-asymmetric">
+          <!-- Interactive Role Explorer -->
+          <div class="panel-card">
+            <h3 class="step-heading">نقش‌های سامانه و حدود اختیارات</h3>
+            <div class="roles-chips-grid" id="role-buttons"></div>
+            <div class="status-card" data-status="info" id="role-detail-box"></div>
+          </div>
+
+          <!-- Issuance vs Self-Declaration Side-by-Side -->
+          <div class="panel-card">
+            <h3 class="step-heading">تفاوت کلیدی صدور جدید و خوداظهاری</h3>
+            <p class="section-subtitle">انتخاب مسیر اشتباه در درگاه ملی موجب ورود به فرآیند دیگر و الزام به لغو درخواست می‌شود.</p>
+            <div class="compare-grid">
+              <div class="compare-box" data-variant="new">
+                <span class="chip" data-status="info">فرآیندهای صدور جدید</span>
+                <strong>صفحه اصلی درگاه ملی مجوزها</strong>
+                <ul class="clean-list">
+                  <li>مربوط به دریافت <strong>مجوز جدید</strong> است.</li>
+                  <li>از صفحه اصلی <bdi dir="ltr">mojavez.ir</bdi> آغاز می‌شود.</li>
+                  <li>پس از پیامک، حداکثر <strong>۴۸ ساعت</strong> مهلت ورود به <bdi dir="ltr">my.fda.gov.ir</bdi> دارد.</li>
+                  <li>مطابق گردش کار ۹ مرحله‌ای و در فرآیندهای مشمول با کمیسیون و پرداخت تعرفه انجام می‌شود.</li>
+                </ul>
+              </div>
+              <div class="compare-box" data-variant="legacy">
+                <span class="chip" data-status="warn">فرآیندهای خوداظهاری</span>
+                <strong>بخش «مجوزهای قدیمی (شناسه یکتا)»</strong>
+                <ul class="clean-list">
+                  <li>مربوط به <strong>مجوزهای موجود</strong> است.</li>
+                  <li>از بخش «مجوزهای قدیمی (شناسه یکتا)» در <bdi dir="ltr">mojavez.ir</bdi> ثبت می‌شود.</li>
+                  <li>پس از پیامک، مهلت <strong>۴۸ ساعته</strong> ورود به سامانه تخصصی دارد.</li>
+                  <li>در صورت نیاز به اصلاح، <strong>تنها متقاضی</strong> مجاز به ویرایش است و کارشناس امکان تغییر مستقیم ندارد.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Contact and support -->
+      <section class="contact-panel" aria-labelledby="contact-heading">
+        <div>
+          <h2 id="contact-heading">راهنمایی و پاسخ به پرسش‌ها</h2>
+          <p>برای پیگیری ابهام‌ها و پرسش‌های مربوط به فرآیندها، با معاونت غذا و دارو تماس بگیرید.</p>
+        </div>
+        <div>
+          <div class="contact-number">۳۷۱۰۶۳۰۸</div>
+          <div class="contact-extension">داخلی‌های ۲۱۶ و ۲۲۷</div>
+        </div>
+      </section>
+
+      <!-- Footer -->
+      <footer class="page-footer">
+        <div>
+          <span class="footer-source">منبع: معاونت غذا و دارو دانشگاه علوم پزشکی کرمانشاه</span>
+          <span> — راهنمای کاربری سامانه مدیریت مجوزهای داروخانه (<bdi dir="ltr">my.fda.gov.ir</bdi> و <bdi dir="ltr">mojavez.ir</bdi>)</span>
+        </div>
+        <button type="button" class="btn btn-ghost" id="reset-progress-btn" onclick="handleResetChecklist(this)">
+          بازنشانی چک‌لیست‌های ذخیره‌شده
+        </button>
+      </footer>
+
+    </main>
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    const ROADMAPS = [
+      {
+        id: 1,
+        shortTitle: `پیش‌نیازها و پروفایل`,
+        title: `نقشه راه ۱: پیش‌نیازها، پروفایل و ورود به کارتابل`,
+        portal: `سامانه تخصصی (my.fda.gov.ir)`,
+        commission: `ندارد`,
+        summary: `پیش از آغاز هر فرآیند در سامانه تخصصی سازمان غذا و دارو، تکمیل دقیق پروفایل کاربری الزامی است. بدون تکمیل این بخش، سامانه اجازه شروع هیچ درخواستی را نمی‌دهد.`,
+        keyRule: `اطلاعات هویتی مانند محل تولد فقط یک بار قابل ثبت است.`,
+        steps: [
+          {
+            id: `r1-s1`,
+            title: `احراز هویت و ورود به سامانه تخصصی`,
+            role: `متقاضی`,
+            portal: `my.fda.gov.ir`,
+            desc: `متقاضی با استفاده از کد ملی و رمز یکبار مصرف وارد سامانه تخصصی مجوزهای سازمان غذا و دارو می‌شود.`,
+            requirements: [
+              `کد ملی متقاضی`,
+              `دسترسی به شماره همراه جهت دریافت رمز یکبار مصرف`
+            ],
+            alert: `اگر درخواست شما از درگاه ملی مجوزها آغاز شده، حداکثر ظرف ۴۸ ساعت پس از پیامک باید وارد سامانه تخصصی شوید.`,
+            checklist: [
+              `اطمینان از صحت شماره تلفن همراه ثبت‌شده در درگاه`,
+              `ورود موفق به سامانه تخصصی my.fda.gov.ir با رمز یکبار مصرف`
+            ]
+          },
+          {
+            id: `r1-s2`,
+            title: `انتخاب مسیر درست در صفحه اول داشبورد`,
+            role: `متقاضی`,
+            portal: `my.fda.gov.ir`,
+            desc: `در صفحه اول سامانه تخصصی دو گزینه اصلی در اختیار کاربر قرار دارد که انتخاب هر یک به نوع مجوز مورد نظر وابسته است.`,
+            requirements: [
+              `گزینه «مجوزهای داروخانه»: ویژه موافقت اصولی، تشخیص صلاحیت مؤسس، پروانه تأسیس و بهره‌برداری`,
+              `گزینه «مجوزهای مسئول فنی داروخانه»: ویژه تشخیص صلاحیت مسئول فنی و امور مرتبط`
+            ],
+            alert: `انتخاب گزینه متناسب با نوع فرآیند ثبت‌شده در درگاه ملی، مسیر کارتابل و فرم اختصاصی شما را نمایش می‌دهد.`,
+            checklist: [
+              `تطبیق نوع فرآیند با کارتابل «مجوزهای داروخانه» یا «مجوزهای مسئول فنی»`
+            ]
+          },
+          {
+            id: `r1-s3`,
+            title: `تکمیل اطلاعات ۷گانه پروفایل کاربری`,
+            role: `متقاضی`,
+            portal: `my.fda.gov.ir`,
+            desc: `سامانه پیش از شروع هر فرآیند کامل بودن پروفایل را بررسی می‌کند و در صورت نقص، کاربر را به صفحه تکمیل پروفایل هدایت می‌کند.`,
+            requirements: [
+              `اطلاعات هویتی و فردی`,
+              `اطلاعات تماس و نشانی محل سکونت`,
+              `اطلاعات محل تولد`,
+              `مدارک تحصیلی و اطلاعات مرتبط با نظام پزشکی`,
+              `بارگذاری مستندات مورد نیاز پروفایل`
+            ],
+            alert: `هشدار مهم: اطلاعات هویتی مانند محل تولد فقط یک بار در پروفایل قابل ثبت است و در صورت اشتباه صرفاً از طریق فرآیند «اصلاح اطلاعات هویتی» (یک‌بار) قابل ویرایش خواهد بود.`,
+            checklist: [
+              `تکمیل دقیق اطلاعات فردی و محل تولد بدون خطای تایپی`,
+              `ثبت اطلاعات نظام پزشکی و مدارک تحصیلی`,
+              `بارگذاری تمامی مستندات پروفایل و ثبت نهایی`
+            ]
+          },
+          {
+            id: `r1-s4`,
+            title: `آشنایی با گردش کار و پیگیری وضعیت`,
+            role: `کاربران معاونت و متقاضی`,
+            portal: `my.fda.gov.ir`,
+            desc: `پس از ثبت پروفایل موفق، امکان شروع فرآیندها فراهم می‌شود و در تمام طول مسیر، وضعیت درخواست از طریق کارتابل متقاضی و کارتابل کاربران و گزارش در دسترس معاونت قابل پیگیری است.`,
+            requirements: [
+              `شناخت ۹ نقش درگیر در گردش کار (از متقاضی و کارشناس تا معاونت و کمیسیون)`,
+              `پایش مستمر وضعیت درخواست برای پاسخ سریع به درخواست اصلاح مدارک`
+            ],
+            alert: `در صورت نیاز به اصلاح پرونده در مراحل بعدی، کارشناس امکان ویرایش مستقیم ندارد و درخواست به کارتابل متقاضی بازگردانده می‌شود.`,
+            checklist: [
+              `تأیید تکمیل پروفایل و آماده شدن برای ثبت فرآیند مورد نظر`
+            ]
+          }
+        ]
+      },
+      {
+        id: 2,
+        shortTitle: `ثبت امتیاز سوابق`,
+        title: `نقشه راه ۲: فرآیند امتیازگیری و تأیید سوابق`,
+        portal: `مستقیم در سامانه تخصصی (my.fda.gov.ir)`,
+        commission: `ندارد (بررسی مستقل معاونت‌ها)`,
+        summary: `فرآیند امتیازگیری برای ثبت، بررسی و تأیید سوابق کاری و تحصیلی متقاضیان طراحی شده و مبنای محاسبه امتیازات در فرآیندهای بعدی تأسیس است. این فرآیند نیازی به ثبت در درگاه ملی مجوزها ندارد.`,
+        keyRule: `نتیجه نهایی تنها پس از ثبت پاسخ همه معاونت‌های مربوطه نمایش داده می‌شود.`,
+        steps: [
+          {
+            id: `r2-s1`,
+            title: `شروع مستقیم فرآیند از سامانه تخصصی`,
+            role: `متقاضی`,
+            portal: `my.fda.gov.ir`,
+            desc: `متقاضی پس از ورود به سامانه تخصصی سازمان غذا و دارو، از بخش «درخواست مجوزهای داروخانه» گزینه «امتیازگیری» را انتخاب می‌کند تا فرم ثبت اطلاعات نمایش داده شود.`,
+            requirements: [
+              `تکمیل پیش‌نیاز پروفایل در سامانه تخصصی`,
+              `عدم نیاز به ثبت درخواست اولیه در درگاه ملی مجوزها (mojavez.ir)`
+            ],
+            alert: `فرآیند امتیازگیری به طور کامل در سامانه تخصصی انجام می‌شود و از درگاه ملی آغاز نمی‌گردد.`,
+            checklist: [
+              `ورود به بخش درخواست مجوزهای داروخانه و انتخاب گزینه «امتیازگیری»`
+            ]
+          },
+          {
+            id: `r2-s2`,
+            title: `ثبت کامل سوابق کاری و بارگذاری مستندات`,
+            role: `متقاضی`,
+            portal: `my.fda.gov.ir`,
+            desc: `در این مرحله متقاضی تمامی سوابق کاری خود را به تفکیک در سامانه ثبت کرده و برای هر سابقه مستندات معتبر بارگذاری می‌نماید.`,
+            requirements: [
+              `محل خدمت و سمت دقیق`,
+              `تاریخ شروع و تاریخ پایان هر سابقه`,
+              `نوع سابقه کاری`,
+              `بارگذاری مستندات مربوط به هر سابقه`
+            ],
+            alert: `صحت اطلاعات و شفافیت مستندات بارگذاری‌شده نقش مستقیم در محاسبه امتیازات مراحل بعدی دارد.`,
+            checklist: [
+              `درج همه سوابق کاری با تاریخ شروع و پایان دقیق`,
+              `بارگذاری مستندات پشتیبان به همراه هر سابقه`
+            ]
+          },
+          {
+            id: `r2-s3`,
+            title: `بررسی مستقل سوابق توسط معاونت‌های مربوطه`,
+            role: `معاونت‌های غذا و دارو`,
+            portal: `my.fda.gov.ir`,
+            desc: `سوابق ثبت‌شده برای هر معاونت به صورت یکپارچه و مستقل از سایر معاونت‌ها بررسی و تأیید می‌شود.`,
+            requirements: [
+              `تطبیق سوابق ثبت‌شده با سوابق اجرایی و مستندات در هر معاونت`,
+              `امکان استعلام برخط مدارک تحصیلی در نسخه‌های آتی سامانه`
+            ],
+            alert: `بررسی سوابق هر معاونت مستقل از سایر معاونت‌ها انجام می‌شود؛ بنابراین باید منتظر تکمیل پاسخ همه معاونت‌های مرتبط ماند.`,
+            checklist: [
+              `پیگیری وضعیت بررسی پرونده در کارتابل متقاضی تا پاسخ تمامی معاونت‌ها`
+            ]
+          },
+          {
+            id: `r2-s4`,
+            title: `اعلام نتیجه نهایی و ثبت امتیاز در پروفایل`,
+            role: `سامانه تخصصی و متقاضی`,
+            portal: `my.fda.gov.ir`,
+            desc: `پس از ثبت نتیجه توسط تمامی معاونت‌ها، نتیجه نهایی در کارتابل و پروفایل متقاضی قابل مشاهده خواهد بود و امتیازات تأییدشده برای فرآیندهای بعدی ذخیره می‌شوند.`,
+            requirements: [
+              `ثبت نتیجه از سوی همه معاونت‌های درگیر در سوابق متقاضی`
+            ],
+            alert: `تا زمانی که حتی یک معاونت پاسخ خود را ثبت نکرده باشد، نتیجه نهایی نمایش داده نمی‌شود.`,
+            checklist: [
+              `مشاهده امتیاز نهایی تأییدشده در پروفایل کاربری`
+            ]
+          }
+        ]
+      },
+      {
+        id: 3,
+        shortTitle: `صدور مجوز جدید`,
+        title: `نقشه راه ۳: فرآیند صدور مجوز جدید و تمدیدها`,
+        portal: `صفحه اصلی درگاه ملی (mojavez.ir) ← سامانه تخصصی`,
+        commission: `در فرآیندهای مشمول (دانشگاهی یا مرکز)`,
+        summary: `در فرآیندهای صدور، متقاضی درخواست دریافت یک مجوز جدید را از صفحه اصلی درگاه ملی مجوزها ثبت می‌کند و پس از دریافت پیامک، حداکثر ظرف ۴۸ ساعت فرآیند را در سامانه تخصصی تکمیل می‌نماید.`,
+        keyRule: `گردش کار ۹ مرحله‌ای از ثبت متقاضی تا کمیسیون، پرداخت تعرفه و صدور مجوز.`,
+        steps: [
+          {
+            id: `r3-s1`,
+            title: `ثبت درخواست از صفحه اصلی درگاه ملی مجوزها`,
+            role: `متقاضی`,
+            portal: `mojavez.ir`,
+            desc: `متقاضی درخواست صدور جدید (مانند موافقت اصولی شخصی، تشخیص صلاحیت مؤسس یا مسئول فنی، پروانه بهره‌برداری حقوقی یا تأسیس و بهره‌برداری) یا تمدید مجوز را در صفحه اصلی درگاه ملی ثبت می‌کند.`,
+            requirements: [
+              `انتخاب عنوان دقیق مجوز جدید از صفحه اصلی mojavez.ir (نه بخش مجوزهای قدیمی)`,
+              `توجه: داروخانه‌های اشتراکی (صدور و تمدید) مستقیماً در سامانه تخصصی ثبت می‌شوند`
+            ],
+            alert: `انتخاب اشتباه مسیر (صدور به جای خوداظهاری یا برعکس) باعث ورود به فرآیند اشتباه شده و درخواست ناگزیر به لغو خواهد شد.`,
+            checklist: [
+              `اطمینان از انتخاب مسیر «صدور مجوز جدید» در صفحه اصلی درگاه ملی`,
+              `دریافت کد رهگیری ثبت موفق درخواست اولیه`
+            ]
+          },
+          {
+            id: `r3-s2`,
+            title: `دریافت پیامک و ورود ظرف ۴۸ ساعت به سامانه تخصصی`,
+            role: `متقاضی`,
+            portal: `my.fda.gov.ir`,
+            desc: `پس از ثبت موفق در درگاه ملی، پیامکی برای هدایت متقاضی ارسال می‌شود. متقاضی باید از بخش «درخواست‌های ارسال‌شده از درگاه ملی» گزینه «شروع فرآیند» را انتخاب کند.`,
+            requirements: [
+              `ورود ظرف حداکثر ۴۸ ساعت از زمان ثبت در درگاه ملی`,
+              `تکمیل پروفایل در صورت ناقص بودن پیش از شروع فرآیند`
+            ],
+            alert: `هشدار بحرانی: در صورت عدم مراجعه ظرف ۴۸ ساعت، درخواست در درگاه ملی به صورت خودکار رد/لغو شده و باید مجدداً از ابتدا ثبت شود.`,
+            checklist: [
+              `ورود به سامانه تخصصی پیش از پایان مهلت ۴۸ ساعته`,
+              `انتخاب گزینه «شروع فرآیند» در بخش درخواست‌های ارسال‌شده از درگاه ملی`
+            ]
+          },
+          {
+            id: `r3-s3`,
+            title: `تکمیل اطلاعات اختصاصی و بارگذاری مدارک`,
+            role: `متقاضی`,
+            portal: `my.fda.gov.ir`,
+            desc: `فرم اطلاعات اختصاصی فرآیند نمایش داده می‌شود و متقاضی اطلاعات تکمیلی و مدارک مورد نیاز را بارگذاری و ارسال می‌کند.`,
+            requirements: [
+              `فرم‌های اختصاصی مجوز انتخاب‌شده و مدارک پشتیبان`,
+              `در فرآیندهای مرتبط با مکان، کد پستی دریافت می‌شود (برای تشخیص صلاحیت مؤسس و مسئول فنی پیشنهاد حذف کدپستی به علت شخص‌محور بودن ارائه شده است)`
+            ],
+            alert: `پیش از ارسال نهایی، از خوانا بودن و انطباق کامل مدارک بارگذاری‌شده اطمینان حاصل کنید.`,
+            checklist: [
+              `تکمیل تمامی فیلدهای فرم اختصاصی فرآیند`,
+              `بارگذاری مدارک و ارسال پرونده به کارتابل معاونت`
+            ]
+          },
+          {
+            id: `r3-s4`,
+            title: `بررسی تخصصی در واحد امور داروخانه، کارشناس، مدیر دارو و معاون`,
+            role: `مسئول واحد، کارشناس، مدیر دارو، معاون غذا و دارو`,
+            portal: `my.fda.gov.ir`,
+            desc: `پرونده به ترتیب توسط مسئول واحد امور داروخانه (یا نظارت و بازرسی) ارجاع شده و پس از بررسی کارشناس، به مدیر دارو و سپس تأیید معاون غذا و دارو می‌رسد.`,
+            requirements: [
+              `بررسی اولیه مدارک توسط کارشناس و اعلام تأیید یا درخواست اصلاح`,
+              `تعیین زمان برگزاری کمیسیون توسط مدیر دارو و تأیید آن توسط معاون غذا و دارو (در فرآیندهای مشمول)`
+            ],
+            alert: `در صورت اعلام نقص توسط کارشناس، تنها متقاضی مجاز به اصلاح اطلاعات است.`,
+            checklist: [
+              `پیگیری عدم وجود پیام درخواست اصلاح مدارک در کارتابل`
+            ]
+          },
+          {
+            id: `r3-s5`,
+            title: `برگزاری کمیسیون، پرداخت تعرفه و صدور مجوز`,
+            role: `کاربر و اعضای کمیسیون / کمیسیون مرکز`,
+            portal: `my.fda.gov.ir و کارپوشه mojavez.ir`,
+            desc: `در فرآیندهای مشمول کمیسیون، جلسه توسط کاربر کمیسیون مدیریت و رأی اعضا ثبت می‌شود (پرونده‌های دارای اشتراک منافع به کمیسیون مرکز سازمان غذا و دارو ارجاع می‌شوند). پس از پرداخت تعرفه در صورت وجود، مجوز صادر می‌گردد.`,
+            requirements: [
+              `ثبت حضور اعضا و رأی‌گیری در کمیسیون دانشگاهی یا کمیسیون مرکز`,
+              `پرداخت تعرفه قانونی (در صورت وجود)`
+            ],
+            alert: `مجوز صادرشده هم در پروفایل درگاه تخصصی و هم در کارپوشه درگاه ملی مجوزها قابل مشاهده است.`,
+            checklist: [
+              `پرداخت تعرفه در صورت فعال شدن درگاه پرداخت`,
+              `دریافت و بررسی پروانه یا مجوز صادرشده در کارپوشه`
+            ]
+          }
+        ]
+      },
+      {
+        id: 4,
+        shortTitle: `خوداظهاری و شناسه یکتا`,
+        title: `نقشه راه ۴: فرآیند خوداظهاری مجوزهای قدیمی (شناسه یکتا)`,
+        portal: `بخش «مجوزهای قدیمی (شناسه یکتا)» درگاه ملی ← سامانه تخصصی`,
+        commission: `ندارد (تأیید نهایی مسئول واحد)`,
+        summary: `فرآیندهای خوداظهاری ویژه مجوزهای موجود و قدیمی است تا اطلاعات مجوز به صورت الکترونیکی و دارای شناسه یکتا در سامانه تخصصی و درگاه ملی ثبت و یکپارچه شود.`,
+        keyRule: `شروع اجباری از بخش «مجوزهای قدیمی (شناسه یکتا)» در mojavez.ir و انتقال ظرف ۴۸ ساعت.`,
+        steps: [
+          {
+            id: `r4-s1`,
+            title: `ورود به بخش «مجوزهای قدیمی (شناسه یکتا)»`,
+            role: `متقاضی`,
+            portal: `mojavez.ir`,
+            desc: `متقاضی وارد درگاه ملی مجوزها شده و به جای صفحه صدور جدید، بخش «مجوزهای قدیمی (شناسه یکتا)» را انتخاب کرده و فرآیند خوداظهاری متناسب را برمی‌گزیند.`,
+            requirements: [
+              `شامل خوداظهاری موافقت اصولی (شخصی و حقوقی)، تشخیص صلاحیت مؤسس، تشخیص صلاحیت مسئول فنی، و پروانه تأسیس و بهره‌برداری (شخصی و حقوقی)`,
+              `استثنا: خوداظهاری داروخانه‌های اشتراکی مستقیماً در سامانه تخصصی انجام می‌شود`
+            ],
+            alert: `ثبت خوداظهاری از مسیر صدور مجوز جدید خطا محسوب می‌شود و منجر به لغو درخواست خواهد شد.`,
+            checklist: [
+              `ورود به بخش «مجوزهای قدیمی (شناسه یکتا)» در درگاه ملی مجوزها`,
+              `ثبت اطلاعات اولیه خوداظهاری و دریافت پیامک هدایت`
+            ]
+          },
+          {
+            id: `r4-s2`,
+            title: `انتقال ظرف ۴۸ ساعت به سامانه تخصصی و انتخاب کارتابل`,
+            role: `متقاضی`,
+            portal: `my.fda.gov.ir`,
+            desc: `با دریافت پیامک، متقاضی حداکثر ظرف ۴۸ ساعت با کد ملی و رمز یکبار مصرف وارد سامانه تخصصی شده و بر اساس جدول مسیر، «مجوزهای داروخانه» یا «مجوزهای مسئول فنی» را انتخاب می‌کند.`,
+            requirements: [
+              `موافقت اصولی، تشخیص صلاحیت مؤسس، پروانه تأسیس و بهره‌برداری ← مسیر «مجوزهای داروخانه»`,
+              `تشخیص صلاحیت مسئول فنی ← مسیر «مجوزهای مسئول فنی»`,
+              `تکمیل پروفایل در صورت ناقص بودن پیش از ادامه`
+            ],
+            alert: `هشدار: مهلت ۴۸ ساعته یکی از حساس‌ترین بخش‌های خوداظهاری است و انقضای آن موجب حذف خودکار درخواست می‌شود.`,
+            checklist: [
+              `ورود به my.fda.gov.ir ظرف ۴۸ ساعت`,
+              `اطمینان از کامل بودن ۷ بخش پروفایل کاربری`
+            ]
+          },
+          {
+            id: `r4-s3`,
+            title: `شروع فرآیند و تکمیل اطلاعات اختصاصی خوداظهاری`,
+            role: `متقاضی`,
+            portal: `my.fda.gov.ir`,
+            desc: `از گزینه «درخواست‌های ارسال‌شده از درگاه ملی» درخواست ثبت‌شده را باز کرده و با انتخاب «شروع فرآیند»، فرم اطلاعات اختصاصی مجوز قبلی خود را تکمیل و ارسال می‌نماید.`,
+            requirements: [
+              `ثبت مشخصات دقیق مجوز قدیمی و اسناد مرتبط`
+            ],
+            alert: `در صورت نیاز به اصلاح اطلاعات در مرحله بررسی، تنها خود متقاضی مجاز به ویرایش است.`,
+            checklist: [
+              `انتخاب «شروع فرآیند» و ارسال کامل مستندات مجوز موجود`
+            ]
+          },
+          {
+            id: `r4-s4`,
+            title: `بررسی معاونت، تأیید مسئول واحد و صدور پروانه`,
+            role: `مسئول واحد امور داروخانه و کارشناس`,
+            portal: `my.fda.gov.ir و mojavez.ir`,
+            desc: `مسئول واحد درخواست را به کارشناس ارجاع می‌دهد؛ کارشناس مدارک را بررسی و تأیید (یا درخواست اصلاح) می‌کند و در پایان با تأیید نهایی مسئول واحد امور داروخانه‌ها، مجوز صادر می‌گردد.`,
+            requirements: [
+              `بررسی کارشناس معاونت و عدم وجود نقص در مدارک`,
+              `تأیید نهایی مسئول واحد امور داروخانه‌ها`
+            ],
+            alert: `نمونه پروانه صادرشده هم در کارپوشه درگاه ملی مجوزها و هم در پروفایل متقاضی در درگاه تخصصی قابل مشاهده است.`,
+            checklist: [
+              `مشاهده وضعیت «صادر شده» در پروفایل سامانه تخصصی و کارپوشه درگاه ملی`
+            ]
+          }
+        ]
+      },
+      {
+        id: 5,
+        shortTitle: `مسئول فنی و شروع به کار`,
+        title: `نقشه راه ۵: معرفی مسئول فنی و شروع به کار داروخانه`,
+        portal: `مستقیم در سامانه تخصصی (my.fda.gov.ir)`,
+        commission: `ندارد (بدون نیاز به کمیسیون)`,
+        summary: `هر دو فرآیند معرفی مسئول فنی و شروع به کار داروخانه مستقیماً در سامانه تخصصی انجام شده و نیازی به درگاه ملی مجوزها یا کمیسیون ندارند. رعایت ترتیب زمانی الزامی است.`,
+        keyRule: `ترتیب الزامی است: ابتدا معرفی مسئول فنی و سپس شروع به کار داروخانه.`,
+        steps: [
+          {
+            id: `r5-s1`,
+            title: `بررسی پیش‌شرط اعتبار تشخیص صلاحیت مسئول فنی`,
+            role: `مؤسس یا نماینده قانونی و مسئول فنی`,
+            portal: `my.fda.gov.ir`,
+            desc: `پیش از ثبت معرفی، باید اطمینان حاصل شود که شخص معرفی‌شده دارای مجوز دارای اعتبار «تشخیص صلاحیت مسئول فنی» است.`,
+            requirements: [
+              `داشتن مجوز معتبر تشخیص صلاحیت مسئول فنی برای فرد معرفی‌شده`,
+              `تکمیل بودن پروفایل مؤسس و مسئول فنی در سامانه تخصصی`
+            ],
+            alert: `بدون داشتن مجوز معتبر تشخیص صلاحیت مسئول فنی، امکان معرفی شخص به عنوان مسئول فنی وجود ندارد.`,
+            checklist: [
+              `اطمینان از اعتبار مجوز تشخیص صلاحیت مسئول فنی فرد منتخب`
+            ]
+          },
+          {
+            id: `r5-s2`,
+            title: `ثبت درخواست معرفی مسئول فنی و ساعات فعالیت`,
+            role: `مؤسس یا نماینده قانونی + مسئول فنی`,
+            portal: `my.fda.gov.ir`,
+            desc: `مؤسس درخواست معرفی مسئول فنی را مستقیماً در سامانه تخصصی ثبت می‌کند و مسئول فنی در تکمیل اطلاعات و ثبت ساعات فعالیت همکاری می‌نماید.`,
+            requirements: [
+              `ثبت ساعات فعالیت مسئول فنی مطابق با ساعات فعالیت داروخانه`,
+              `تنظیم زمان‌بندی بر اساس بازه‌های نیم‌ساعته`,
+              `در صورت فعالیت داروخانه در دو شیفت، امکان ثبت دو بازه زمانی مجزا در سامانه وجود دارد`
+            ],
+            alert: `ساعات فعالیت مسئول فنی باید دقیقاً منطبق با ساعات فعالیت داروخانه و در قالب بازه‌های نیم‌ساعته درج شود.`,
+            checklist: [
+              `ثبت معرفی مسئول فنی توسط مؤسس`,
+              `تکمیل و تأیید بازه‌های نیم‌ساعته شیفت (تک‌شیفت یا دو بازه مجزا) توسط مسئول فنی`
+            ]
+          },
+          {
+            id: `r5-s3`,
+            title: `بررسی کارشناس، مسئول واحد و تأیید نهایی معاون غذا و دارو`,
+            role: `کارشناس، مسئول واحد، معاون غذا و دارو`,
+            portal: `my.fda.gov.ir`,
+            desc: `مدارک و ساعات ثبت‌شده توسط کارشناس بررسی، توسط مسئول واحد مدیریت و تأیید شده و به تأیید نهایی معاون غذا و دارو می‌رسد (بدون نیاز به تشکیل کمیسیون).`,
+            requirements: [
+              `تأیید تطابق مدارک و ساعات کاری مسئول فنی`,
+              `تأیید نهایی معاون غذا و دارو`
+            ],
+            alert: `این مرحله فاقد کمیسیون است و مستقیماً با تأیید معاون غذا و دارو نهایی می‌شود.`,
+            checklist: [
+              `دریافت تأییدیه نهایی فرآیند معرفی مسئول فنی`
+            ]
+          },
+          {
+            id: `r5-s4`,
+            title: `ثبت شروع به کار داروخانه و مشاهده در «مجوزهای من»`,
+            role: `مؤسس، مسئول واحد، معاون غذا و دارو`,
+            portal: `my.fda.gov.ir`,
+            desc: `پس از نهایی شدن معرفی مسئول فنی، مؤسس فرآیند «شروع به کار داروخانه» را در سامانه تخصصی ثبت می‌کند تا پس از بررسی و تأیید معاون غذا و دارو، تأییدیه در بخش «مجوزهای من» نمایش داده شود.`,
+            requirements: [
+              `تکمیل قبلی فرآیند معرفی مسئول فنی`,
+              `تأیید نهایی معاون غذا و دارو برای شروع به کار`
+            ],
+            alert: `رعایت ترتیب الزامی است: تا پیش از معرفی مسئول فنی، امکان نهایی‌سازی شروع به کار داروخانه وجود ندارد.`,
+            checklist: [
+              `ثبت فرآیند شروع به کار پس از معرفی مسئول فنی`,
+              `مشاهده تأییدیه صادرشده در بخش «مجوزهای من» سامانه تخصصی`
+            ]
+          }
+        ]
+      },
+      {
+        id: 6,
+        shortTitle: `تغییرات پس از تأسیس`,
+        title: `نقشه راه ۶: تغییرات و خدمات پس از تأسیس داروخانه`,
+        portal: `سامانه تخصصی (بجز جابجایی مکان از درگاه ملی)`,
+        commission: `برخی موارد مشمول کمیسیون (مانند جابجایی مکان)`,
+        summary: `پس از صدور یا خوداظهاری پروانه تأسیس و آغاز فعالیت، مجموعه‌ای از خدمات مدیریتی برای تغییر مشخصات داروخانه یا وضعیت همکاری مسئول فنی در سامانه تخصصی پیش‌بینی شده است.`,
+        keyRule: `برای جابجایی مکان و معرفی جانشین مؤسس، گذشت حداقل ۱ سال از تأسیس داروخانه الزامی است.`,
+        steps: [
+          {
+            id: `r6-s1`,
+            title: `تغییر نام داروخانه، تغییر سرویس و اصلاح اطلاعات هویتی`,
+            role: `مؤسس / متقاضی و معاونت غذا و دارو`,
+            portal: `my.fda.gov.ir`,
+            desc: `مؤسس می‌تواند درخواست تغییر نام یا تغییر سرویس داروخانه را در سامانه تخصصی ثبت کند تا پس از بررسی معاونت و مراحل اداری اجرا شود. همچنین امکان اصلاح یک‌باره اطلاعات هویتی ثبت‌شده در پروفایل وجود دارد.`,
+            requirements: [
+              `تغییر نام داروخانه: ثبت توسط مؤسس ← بررسی معاونت و مراحل اداری ← تأیید نهایی`,
+              `تغییر سرویس داروخانه: ثبت درخواست از خدمات پس از تأسیس`,
+              `اصلاح اطلاعات هویتی: تنها یک بار برای اصلاح اطلاعات هویتی ثبت‌شده در پروفایل اولیه`
+            ],
+            alert: `فرآیند اصلاح اطلاعات هویتی فقط یک بار قابل استفاده است.`,
+            checklist: [
+              `انتخاب خدمت متناسب در بخش خدمات پس از تأسیس سامانه تخصصی`
+            ]
+          },
+          {
+            id: `r6-s2`,
+            title: `معرفی جانشین مؤسس (با شرط یک سال سابقه تأسیس)`,
+            role: `مؤسس و کارشناسان معاونت`,
+            portal: `my.fda.gov.ir`,
+            desc: `در موارد نیاز به معرفی جانشین مؤسس، درخواست در سامانه ثبت شده و پس از بررسی کارشناسی و طی مراحل تأیید، مطابق ضوابط اجرایی می‌شود.`,
+            requirements: [
+              `گذشت حداقل یک سال کامل از تاریخ تأسیس داروخانه مطابق با آیین‌نامه داروخانه‌ها`,
+              `طی مراحل بررسی کارشناسی و تأییدهای لازم`
+            ],
+            alert: `مطابق آیین‌نامه داروخانه‌ها، پیش از گذشت یک سال از تأسیس، امکان ثبت درخواست جانشین مؤسس وجود ندارد.`,
+            checklist: [
+              `بررسی تاریخ تأسیس داروخانه و اطمینان از گذشت حداقل یک سال`
+            ]
+          },
+          {
+            id: `r6-s3`,
+            title: `جابجایی مکان داروخانه (از درگاه ملی و مشمول کمیسیون)`,
+            role: `مؤسس، معاونت و کمیسیون`,
+            portal: `mojavez.ir ← my.fda.gov.ir`,
+            desc: `فرآیند جابجایی مکان داروخانه برخلاف تغییرات داخلی، از درگاه ملی مجوزها آغاز و سپس به سامانه تخصصی منتقل می‌شود و مشمول طرح در کمیسیون است.`,
+            requirements: [
+              `شروع از درگاه ملی مجوزها (mojavez.ir) و ورود ظرف ۴۸ ساعت به سامانه تخصصی`,
+              `گذشت حداقل یک سال از تأسیس داروخانه مطابق با آیین‌نامه داروخانه‌ها`,
+              `طرح و تصویب پرونده در کمیسیون`
+            ],
+            alert: `توجه دوگانه: جابجایی مکان هم مشمول کمیسیون است و هم نیازمند گذشت یک سال از تأسیس و شروع از درگاه ملی مجوزها.`,
+            checklist: [
+              `احراز شرط گذشت یک سال از تأسیس داروخانه`,
+              `ثبت درخواست جابجایی در mojavez.ir و انتقال ظرف ۴۸ ساعت به سامانه تخصصی`
+            ]
+          },
+          {
+            id: `r6-s4`,
+            title: `خدمات کارتابل مسئول فنی (شیفت، قطع همکاری، استعفا و قائم‌مقام)`,
+            role: `مسئول فنی و مؤسس`,
+            portal: `my.fda.gov.ir`,
+            desc: `پس از معرفی مسئول فنی، فرآیندهای تغییر شیفت، قطع همکاری، استعفا و معرفی قائم‌مقام مستقیماً از کارتابل مسئول فنی در سامانه تخصصی در دسترس است.`,
+            requirements: [
+              `تغییر شیفت کاری مسئول فنی`,
+              `قطع همکاری توافقی مسئول فنی`,
+              `قطع همکاری غیرتوافقی مسئول فنی`,
+              `استعفای مسئول فنی`,
+              `معرفی قائم‌مقام مسئول فنی`,
+              `تمدید تشخیص صلاحیت مسئول فنی (شروع از درگاه ملی)`
+            ],
+            alert: `فرآیندهای تغییر شیفت، استعفا، قطع همکاری و معرفی قائم‌مقام از کارتابل مسئول فنی در سامانه تخصصی انجام می‌شوند.`,
+            checklist: [
+              `ثبت درخواست از کارتابل مسئول فنی در my.fda.gov.ir و پیگیری تأییدیه`
+            ]
+          }
+        ]
+      }
+    ];
+
+    const PROCESSES = [
+      { name: `تکمیل پروفایل ۷بخشی کاربر`, roadmap: 1, portal: `direct-fda`, portalLabel: `سامانه تخصصی`, path: `صفحه اول پروفایل`, commission: `no`, rule: `الزامی پیش از هر فرآیند؛ محل تولد فقط یک بار ثبت می‌شود` },
+      { name: `فرآیند امتیازگیری سوابق کاری و تحصیلی`, roadmap: 2, portal: `direct-fda`, portalLabel: `سامانه تخصصی`, path: `درخواست مجوزهای داروخانه ← امتیازگیری`, commission: `no`, rule: `بررسی مستقل معاونت‌ها؛ نمایش نتیجه پس از پاسخ همه معاونت‌ها` },
+      { name: `صدور موافقت اصولی داروخانه شخصی`, roadmap: 3, portal: `national-new`, portalLabel: `درگاه ملی (صفحه اصلی)`, path: `مجوزهای داروخانه`, commission: `yes`, rule: `مهلت ۴۸ ساعته انتقال؛ گردش کار ۹ مرحله‌ای و کمیسیون` },
+      { name: `صدور تشخیص صلاحیت مؤسس`, roadmap: 3, portal: `national-new`, portalLabel: `درگاه ملی (صفحه اصلی)`, path: `مجوزهای داروخانه`, commission: `yes`, rule: `مهلت ۴۸ ساعته انتقال؛ پیشنهاد حذف کدپستی به علت شخص‌محور بودن` },
+      { name: `صدور تشخیص صلاحیت مسئول فنی`, roadmap: 3, portal: `national-new`, portalLabel: `درگاه ملی (صفحه اصلی)`, path: `مجوزهای مسئول فنی`, commission: `yes`, rule: `مهلت ۴۸ ساعته انتقال؛ مسیر مجوزهای مسئول فنی` },
+      { name: `صدور پروانه بهره‌برداری داروخانه حقوقی`, roadmap: 3, portal: `national-new`, portalLabel: `درگاه ملی (صفحه اصلی)`, path: `مجوزهای داروخانه`, commission: `yes`, rule: `مهلت ۴۸ ساعته انتقال؛ گردش کار کمیسیون و تعرفه` },
+      { name: `صدور پروانه تأسیس و بهره‌برداری داروخانه`, roadmap: 3, portal: `national-new`, portalLabel: `درگاه ملی (صفحه اصلی)`, path: `مجوزهای داروخانه`, commission: `yes`, rule: `مهلت ۴۸ ساعته انتقال؛ صدور نهایی در دو کارپوشه` },
+      { name: `داروخانه‌های اشتراکی (صدور، خوداظهاری و تمدید)`, roadmap: 3, portal: `direct-fda`, portalLabel: `سامانه تخصصی`, path: `مجوزهای داروخانه`, commission: `yes`, rule: `شروع مستقیم در سامانه تخصصی بدون نیاز به درگاه ملی` },
+      { name: `تمدیدهای موافقت اصولی و پروانه بهره‌برداری (شخصی و حقوقی)`, roadmap: 3, portal: `national-new`, portalLabel: `درگاه ملی (صفحه اصلی)`, path: `مجوزهای داروخانه`, commission: `no`, rule: `مهلت ۴۸ ساعته انتقال از درگاه ملی به سامانه تخصصی` },
+      { name: `تمدید تشخیص صلاحیت مؤسس و مسئول فنی`, roadmap: 3, portal: `national-new`, portalLabel: `درگاه ملی (صفحه اصلی)`, path: `متناسب با مؤسس / مسئول فنی`, commission: `no`, rule: `مهلت ۴۸ ساعته انتقال؛ بررسی کارتابل معاونت` },
+      { name: `خوداظهاری موافقت اصولی (شخصی و حقوقی)`, roadmap: 4, portal: `national-legacy`, portalLabel: `درگاه ملی (شناسه یکتا)`, path: `مجوزهای داروخانه`, commission: `no`, rule: `انتخاب «مجوزهای قدیمی (شناسه یکتا)»؛ مهلت ۴۸ ساعت` },
+      { name: `خوداظهاری تشخیص صلاحیت مؤسس`, roadmap: 4, portal: `national-legacy`, portalLabel: `درگاه ملی (شناسه یکتا)`, path: `مجوزهای داروخانه`, commission: `no`, rule: `اصلاح مدارک در صورت نقص صرفاً توسط خود متقاضی` },
+      { name: `خوداظهاری تشخیص صلاحیت مسئول فنی`, roadmap: 4, portal: `national-legacy`, portalLabel: `درگاه ملی (شناسه یکتا)`, path: `مجوزهای مسئول فنی`, commission: `no`, rule: `مهلت ۴۸ ساعت؛ تأیید نهایی مسئول واحد امور داروخانه‌ها` },
+      { name: `خوداظهاری پروانه تأسیس و بهره‌برداری (شخصی و حقوقی)`, roadmap: 4, portal: `national-legacy`, portalLabel: `درگاه ملی (شناسه یکتا)`, path: `مجوزهای داروخانه`, commission: `no`, rule: `صدور نمونه پروانه در درگاه ملی و درگاه تخصصی` },
+      { name: `معرفی مسئول فنی داروخانه`, roadmap: 5, portal: `direct-fda`, portalLabel: `سامانه تخصصی`, path: `کارتابل مؤسس ← مجوزهای من`, commission: `no`, rule: `الزام به اعتبار تشخیص صلاحیت مسئول فنی؛ شیفت نیم‌ساعته` },
+      { name: `شروع به کار داروخانه`, roadmap: 5, portal: `direct-fda`, portalLabel: `سامانه تخصصی`, path: `کارتابل مؤسس ← مجوزهای من`, commission: `no`, rule: `الزاماً پس از معرفی مسئول فنی؛ بدون نیاز به کمیسیون` },
+      { name: `جابجایی مکان داروخانه`, roadmap: 6, portal: `national-new`, portalLabel: `درگاه ملی ← تخصصی`, path: `مجوزهای داروخانه`, commission: `yes`, rule: `شروع از درگاه ملی + مشمول کمیسیون + گذشت ۱ سال از تأسیس` },
+      { name: `معرفی جانشین مؤسس`, roadmap: 6, portal: `direct-fda`, portalLabel: `سامانه تخصصی`, path: `خدمات پس از تأسیس`, commission: `no`, rule: `الزام گذشت ۱ سال از تأسیس داروخانه طبق آیین‌نامه` },
+      { name: `تغییر نام و تغییر سرویس داروخانه`, roadmap: 6, portal: `direct-fda`, portalLabel: `سامانه تخصصی`, path: `خدمات پس از تأسیس`, commission: `no`, rule: `ثبت توسط مؤسس و تأیید نهایی معاونت غذا و دارو` },
+      { name: `اصلاح اطلاعات هویتی پروفایل`, roadmap: 6, portal: `direct-fda`, portalLabel: `سامانه تخصصی`, path: `خدمات پس از تأسیس`, commission: `no`, rule: `فقط یک بار امکان اصلاح اطلاعات هویتی اشتباه ثبت‌شده وجود دارد` },
+      { name: `تغییر شیفت، قطع همکاری، استعفا و قائم‌مقام مسئول فنی`, roadmap: 6, portal: `direct-fda`, portalLabel: `سامانه تخصصی`, path: `کارتابل مسئول فنی`, commission: `no`, rule: `شامل قطع همکاری توافقی/غیرتوافقی و معرفی قائم‌مقام` }
+    ];
+
+    const ROLES = [
+      { id: `applicant`, name: `متقاضی`, desc: `ثبت درخواست در درگاه ملی یا تخصصی، تکمیل ۷ بخش پروفایل، بارگذاری مدارک، اصلاح اطلاعات در صورت درخواست کارشناس و پیگیری وضعیت درخواست.`, roadmaps: `نقشه‌های ۱، ۲، ۳، ۴ و ۶`, limit: `تنها فرد مجاز به ویرایش اطلاعات پرونده در صورت اعلام نقص است.` },
+      { id: `founder`, name: `مؤسس یا نماینده قانونی`, desc: `ثبت درخواست معرفی مسئول فنی، شروع به کار داروخانه و ثبت تغییرات پس از تأسیس مانند تغییر نام، تغییر سرویس و جانشین مؤسس.`, roadmaps: `نقشه‌های ۵ و ۶`, limit: `برای جابجایی مکان و جانشین مؤسس باید یک سال از تأسیس داروخانه گذشته باشد.` },
+      { id: `tech`, name: `مسئول فنی`, desc: `همکاری در تکمیل اطلاعات معرفی مسئول فنی و تنظیم ساعات فعالیت بر اساس بازه‌های نیم‌ساعته؛ ثبت تغییر شیفت، استعفا، قطع همکاری و قائم‌مقام.`, roadmaps: `نقشه‌های ۱، ۵ و ۶`, limit: `معرفی فرد منوط به داشتن مجوز دارای اعتبار تشخیص صلاحیت مسئول فنی است.` },
+      { id: `expert`, name: `کارشناس امور داروخانه`, desc: `بررسی اولیه مدارک و مستندات ثبت‌شده، تأیید، عدم تأیید یا بازگشت پرونده جهت درخواست اصلاح اطلاعات به متقاضی.`, roadmaps: `تمامی نقشه‌های بررسی پرونده`, limit: `کارشناس امکان تغییر مستقیم اطلاعات ثبت‌شده توسط متقاضی را ندارد.` },
+      { id: `unithead`, name: `مسئول واحد امور داروخانه`, desc: `مدیریت گردش کار، ارجاع درخواست‌ها به کارشناسان، تأیید بررسی‌ها و تأیید نهایی و صدور مجوز در فرآیندهای خوداظهاری.`, roadmaps: `نقشه‌های ۳، ۴ و ۵`, limit: `در فرآیند خوداظهاری، صدور نهایی مجوز توسط مسئول واحد انجام می‌شود.` },
+      { id: `drugmgr`, name: `مدیر دارو`, desc: `بررسی نهایی برخی فرآیندها، تعیین زمان برگزاری جلسات کمیسیون و مدیریت فرآیندهای مرتبط در معاونت.`, roadmaps: `نقشه ۳ و ۶`, limit: `زمان‌بندی جلسه کمیسیون را تعیین و برای تأیید به معاون غذا و دارو ارسال می‌کند.` },
+      { id: `deputy`, name: `معاون غذا و دارو`, desc: `تأیید نهایی بسیاری از فرآیندها (از جمله معرفی مسئول فنی و شروع به کار) و تأیید زمان برگزاری جلسات کمیسیون.`, roadmaps: `نقشه‌های ۲، ۳، ۵ و ۶`, limit: `در فرآیند امتیازگیری، پاسخ هر معاونت مستقل از سایر معاونت‌ها ثبت می‌شود.` },
+      { id: `comm_uni`, name: `کاربر و اعضای کمیسیون دانشگاهی`, desc: `کاربر کمیسیون جلسه را مدیریت کرده، حضور اعضا را ثبت و رأی‌گیری را آغاز می‌کند؛ اعضای کمیسیون پرونده را بررسی و رأی نهایی را ثبت می‌کنند.`, roadmaps: `نقشه‌های ۳ و ۶ (مشمول کمیسیون)`, limit: `در پرونده‌های دارای اشتراک منافع، امکان بررسی در کمیسیون دانشگاهی وجود ندارد.` },
+      { id: `comm_center`, name: `کمیسیون مرکز سازمان غذا و دارو`, desc: `رسیدگی و تصمیم‌گیری نهایی در سطح ستاد سازمان غذا و دارو برای پرونده‌هایی که به علت اشتراک منافع به مرکز ارجاع می‌شوند.`, roadmaps: `نقشه ۳ و ۶ (موارد خاص)`, limit: `جایگزین کمیسیون دانشگاهی در پرونده‌های دارای تعارض یا اشتراک منافع است.` }
+    ];
+
+    const DECISION_SCENARIOS = [
+      {
+        id: `new-pharmacy`,
+        label: `درخواست مجوز جدید داروخانه یا صلاحیت دارم (تاکنون صادر نشده)`,
+        portal: `صفحه اصلی درگاه ملی مجوزها (mojavez.ir)`,
+        fdaPath: `گزینه «مجوزهای داروخانه» (یا «مجوزهای مسئول فنی» برای صلاحیت مسئول فنی)`,
+        roadmapId: 3,
+        note: `پس از ثبت در صفحه اصلی mojavez.ir و دریافت پیامک، حداکثر ۴۸ ساعت برای ورود به سامانه تخصصی فرصت دارید.`,
+        trap: `پرهیز از ورود به بخش «مجوزهای قدیمی»؛ انتخاب اشتباه موجب الزام به لغو درخواست می‌شود.`
+      },
+      {
+        id: `legacy-id`,
+        label: `مجوز قدیمی یا پروانه قبلی دارم و قصد ثبت خوداظهاری (شناسه یکتا) دارم`,
+        portal: `بخش «مجوزهای قدیمی (شناسه یکتا)» در درگاه ملی مجوزها (mojavez.ir)`,
+        fdaPath: `گزینه «مجوزهای داروخانه» یا «مجوزهای مسئول فنی» ← درخواست‌های ارسال‌شده از درگاه ملی`,
+        roadmapId: 4,
+        note: `فرآیند خوداظهاری نیاز به کمیسیون ندارد و با تأیید نهایی مسئول واحد امور داروخانه‌ها صادر می‌شود.`,
+        trap: `ثبت خوداظهاری از صفحه اصلی صدور جدید باعث انحراف پرونده به مسیر صدور جدید می‌شود.`
+      },
+      {
+        id: `score-history`,
+        label: `می‌خواهم سوابق کاری و تحصیلی خود را برای محاسبه امتیاز ثبت کنم`,
+        portal: `مستقیم در سامانه تخصصی سازمان غذا و دارو (my.fda.gov.ir)`,
+        fdaPath: `بخش درخواست مجوزهای داروخانه ← گزینه «امتیازگیری»`,
+        roadmapId: 2,
+        note: `نیازی به مراجعه به درگاه ملی مجوزها نیست. نتیجه پس از ثبت پاسخ تمام معاونت‌های مربوطه نمایش داده می‌شود.`,
+        trap: `سوابق بدون بارگذاری مستندات ناقص تلقی می‌شوند؛ تا ثبت پاسخ همه معاونت‌ها نتیجه نهایی نمایش داده نمی‌شود.`
+      },
+      {
+        id: `tech-opening`,
+        label: `پروانه تأسیس آماده است و می‌خواهم مسئول فنی معرفی کنم و شروع به کار بزنم`,
+        portal: `مستقیم در سامانه تخصصی سازمان غذا و دارو (my.fda.gov.ir)`,
+        fdaPath: `کارتابل مؤسس ← معرفی مسئول فنی و سپس شروع به کار ← بخش «مجوزهای من»`,
+        roadmapId: 5,
+        note: `بدون نیاز به کمیسیون و درگاه ملی؛ ساعات فعالیت مسئول فنی در بازه‌های نیم‌ساعته ثبت می‌شود.`,
+        trap: `ترتیب الزامی است: پیش از تکمیل معرفی مسئول فنی (دارای تشخیص صلاحیت معتبر) امکان شروع به کار وجود ندارد.`
+      },
+      {
+        id: `post-relocate`,
+        label: `داروخانه فعال است و قصد جابجایی مکان، تغییر نام، جانشین یا تغییر شیفت دارم`,
+        portal: `سامانه تخصصی (my.fda.gov.ir) — بجز جابجایی مکان که از mojavez.ir آغاز می‌شود`,
+        fdaPath: `خدمات پس از تأسیس یا کارتابل مسئول فنی (برای شیفت، استعفا، قطع همکاری و قائم‌مقام)`,
+        roadmapId: 6,
+        note: `تغییر نام و سرویس مستقیم در سامانه تخصصی انجام می‌شوند؛ جابجایی مکان مشمول کمیسیون است.`,
+        trap: `برای ثبت جابجایی مکان یا معرفی جانشین مؤسس، حتماً باید حداقل یک سال از تأسیس داروخانه گذشته باشد.`
+      }
+    ];
+
+    let appState = {
+      activeRoadmapId: 1,
+      activeStepIndex: 0,
+      checkedItems: {},
+      selectedRoleId: `applicant`,
+      selectedScenarioId: `new-pharmacy`
+    };
+
+    function persistState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+        window.notebookAppApi.setAppState(appState).catch(function() {});
+      }
+    }
+
+    function refreshIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === `function`) {
+        window.lucide.createIcons();
+      }
+    }
+
+    function selectRoadmap(roadmapId) {
+      appState.activeRoadmapId = roadmapId;
+      appState.activeStepIndex = 0;
+      // Keep the process directory synchronized with the selected roadmap.
+      const roadmapFilter = document.getElementById(`filter-roadmap`);
+      if (roadmapFilter) roadmapFilter.value = String(roadmapId);
+      renderRoadmapsArea();
+      renderProcessTable();
+      persistState();
+    }
+
+    function selectStep(stepIndex) {
+      appState.activeStepIndex = stepIndex;
+      renderRoadmapsArea();
+      persistState();
+    }
+
+    function toggleChecklistItem(itemKey, checked) {
+      appState.checkedItems[itemKey] = Boolean(checked);
+      renderRoadmapsArea();
+      persistState();
+    }
+
+    function jumpToRoadmap(roadmapId) {
+      selectRoadmap(roadmapId);
+      const target = document.getElementById(`roadmaps-section`);
+      if (target) {
+        target.scrollIntoView({ behavior: `smooth`, block: `start` });
+      }
+    }
+
+    function renderRoadmapsArea() {
+      const tabsEl = document.getElementById(`roadmap-tabs`);
+      const bannerEl = document.getElementById(`roadmap-banner`);
+      const railEl = document.getElementById(`steps-rail`);
+      const detailEl = document.getElementById(`step-detail-pane`);
+      const summaryLabel = document.getElementById(`checklist-summary-label`);
+      if (!tabsEl || !bannerEl || !railEl || !detailEl) return;
+
+      const activeRoadmap = ROADMAPS.find(function(r) { return r.id === appState.activeRoadmapId; }) || ROADMAPS[0];
+      if (appState.activeStepIndex >= activeRoadmap.steps.length || appState.activeStepIndex < 0) {
+        appState.activeStepIndex = 0;
+      }
+      const activeStep = activeRoadmap.steps[appState.activeStepIndex];
+
+      // Total checklist summary
+      let totalChecks = 0;
+      let doneChecks = 0;
+      ROADMAPS.forEach(function(rm) {
+        rm.steps.forEach(function(st) {
+          st.checklist.forEach(function(_, idx) {
+            totalChecks += 1;
+            const key = `${st.id}-${idx}`;
+            if (appState.checkedItems[key]) doneChecks += 1;
+          });
+        });
+      });
+      if (summaryLabel) {
+        summaryLabel.textContent = doneChecks > 0
+          ? `تیک‌خورده در چک‌لیست‌ها: ${doneChecks} از ${totalChecks} مورد`
+          : `برای پیگیری آمادگی خود، گام‌های هر نقشه راه را بررسی و تیک بزنید`;
+      }
+
+      // Render 6 roadmap selector tabs
+      tabsEl.innerHTML = ROADMAPS.map(function(rm) {
+        const isSelected = rm.id === activeRoadmap.id;
+        return `
+          <button type="button"
+                  role="tab"
+                  class="roadmap-tab"
+                  aria-selected="${isSelected ? `true` : `false`}"
+                  onclick="selectRoadmap(${rm.id})">
+            <div class="roadmap-tab-top">
+              <span class="roadmap-num-badge">${rm.id}</span>
+              <span class="roadmap-step-count">${rm.steps.length} گام</span>
+            </div>
+            <span class="roadmap-tab-title">${rm.shortTitle}</span>
+            <span class="roadmap-tab-portal">${rm.portal}</span>
+          </button>
+        `;
+      }).join(``);
+
+      // Render active roadmap banner
+      bannerEl.innerHTML = `
+        <div class="banner-main">
+          <div class="banner-chips">
+            <span class="chip" data-status="info">نقشه راه ${activeRoadmap.id} از ۶</span>
+            <span class="chip" data-status="ok">${activeRoadmap.portal}</span>
+          </div>
+          <h3 class="banner-title">${activeRoadmap.title}</h3>
+          <p class="banner-summary">${activeRoadmap.summary}</p>
+        </div>
+        <div class="banner-meta-box">
+          <div class="meta-row">
+            <span class="meta-key">بستر آغاز</span>
+            <span class="meta-val">${activeRoadmap.portal}</span>
+          </div>
+          <div class="meta-row">
+            <span class="meta-key">وضعیت کمیسیون</span>
+            <span class="meta-val">${activeRoadmap.commission}</span>
+          </div>
+          <div class="meta-row">
+            <span class="meta-key">قاعده کلیدی</span>
+            <span class="meta-val">${activeRoadmap.keyRule}</span>
+          </div>
+        </div>
+      `;
+
+      // Render steps rail
+      const railRows = activeRoadmap.steps.map(function(st, idx) {
+        const isCurrent = idx === appState.activeStepIndex;
+        const allStepChecked = st.checklist.length > 0 && st.checklist.every(function(_, cIdx) {
+          return Boolean(appState.checkedItems[`${st.id}-${cIdx}`]);
+        });
+        return `
+          <button type="button"
+                  class="step-item-btn"
+                  aria-current="${isCurrent ? `step` : `false`}"
+                  data-done="${allStepChecked ? `true` : `false`}"
+                  onclick="selectStep(${idx})">
+            <span class="step-index-dot">${idx + 1}</span>
+            <span class="step-btn-text">
+              <span class="step-btn-title">${st.title}</span>
+              <span class="step-btn-role">${st.role}</span>
+            </span>
+            ${allStepChecked ? `<span class="step-done-mark">آماده</span>` : `<span></span>`}
+          </button>
+        `;
+      }).join(``);
+
+      railEl.innerHTML = `
+        <div class="rail-header">
+          <span>مراحل اجرایی نقشه راه</span>
+          <span>گام ${appState.activeStepIndex + 1} از ${activeRoadmap.steps.length}</span>
+        </div>
+        ${railRows}
+      `;
+
+      // Render active step detail
+      const reqListHtml = activeStep.requirements.map(function(item) {
+        return `<li>${item}</li>`;
+      }).join(``);
+
+      const checklistHtml = activeStep.checklist.map(function(label, cIdx) {
+        const key = `${activeStep.id}-${cIdx}`;
+        const checked = Boolean(appState.checkedItems[key]);
+        return `
+          <label class="check-row">
+            <input type="checkbox"
+                   ${checked ? `checked` : ``}
+                   onchange="toggleChecklistItem('${key}', this.checked)">
+            <span>${label}</span>
+          </label>
+        `;
+      }).join(``);
+
+      const isFirst = appState.activeStepIndex === 0;
+      const isLast = appState.activeStepIndex === activeRoadmap.steps.length - 1;
+      const nextRoadmap = ROADMAPS.find(function(r) { return r.id === activeRoadmap.id + 1; });
+
+      detailEl.innerHTML = `
+        <div class="step-detail-content">
+          <div class="step-detail-top">
+            <h4 class="step-heading">گام ${appState.activeStepIndex + 1}: ${activeStep.title}</h4>
+            <div class="banner-chips">
+              <span class="chip" data-status="info">نقش: ${activeStep.role}</span>
+              <span class="chip"><bdi dir="ltr">${activeStep.portal}</bdi></span>
+            </div>
+          </div>
+
+          <p class="step-desc">${activeStep.desc}</p>
+
+          <div class="detail-cards-grid">
+            <div class="callout-box" data-status="ok">
+              <div class="callout-title">
+                <i data-lucide="file-check-2" width="16" height="16" aria-hidden="true"></i>
+                <span>الزامات و موارد این گام</span>
+              </div>
+              <ul class="clean-list">${reqListHtml}</ul>
+            </div>
+
+            <div class="callout-box" data-status="alert">
+              <div class="callout-title">
+                <i data-lucide="alert-triangle" width="16" height="16" aria-hidden="true"></i>
+                <span>نکته و هشدار کنترلی</span>
+              </div>
+              <p class="step-desc">${activeStep.alert}</p>
+            </div>
+          </div>
+
+          <div class="checklist-card">
+            <div class="checklist-header">
+              <h5 class="checklist-title">چک‌لیست آمادگی متقاضی در این مرحله</h5>
+              <span class="kpi-label">ذخیره خودکار در فضای کار</span>
+            </div>
+            <div class="checklist-items">${checklistHtml}</div>
+          </div>
+        </div>
+
+        <div class="step-nav-footer">
+          <button type="button"
+                  class="btn btn-secondary"
+                  ${isFirst ? `disabled` : ``}
+                  onclick="selectStep(${appState.activeStepIndex - 1})">
+            <i data-lucide="arrow-right" width="16" height="16" aria-hidden="true"></i>
+            <span>گام قبلی</span>
+          </button>
+
+          ${!isLast
+            ? `<button type="button" class="btn btn-primary" onclick="selectStep(${appState.activeStepIndex + 1})">
+                <span>گام بعدی</span>
+                <i data-lucide="arrow-left" width="16" height="16" aria-hidden="true"></i>
+               </button>`
+            : (nextRoadmap
+                ? `<button type="button" class="btn btn-primary" onclick="selectRoadmap(${nextRoadmap.id})">
+                    <span>رفتن به نقشه راه ${nextRoadmap.id}: ${nextRoadmap.shortTitle}</span>
+                    <i data-lucide="arrow-left" width="16" height="16" aria-hidden="true"></i>
+                   </button>`
+                : `<button type="button" class="btn btn-primary" onclick="selectRoadmap(1)">
+                    <span>بازگشت به نقشه راه ۱</span>
+                    <i data-lucide="rotate-ccw" width="16" height="16" aria-hidden="true"></i>
+                   </button>`)
+          }
+        </div>
+      `;
+
+      refreshIcons();
+    }
+
+    function handleFilterChange() {
+      renderProcessTable();
+    }
+
+    function filterByPortalFromChart(portalKey) {
+      const sel = document.getElementById(`filter-portal`);
+      if (!sel) return;
+      sel.value = sel.value === portalKey ? `all` : portalKey;
+      renderProcessTable();
+    }
+
+    function resetFilters() {
+      const s = document.getElementById(`search-process`);
+      const p = document.getElementById(`filter-portal`);
+      const c = document.getElementById(`filter-commission`);
+      const r = document.getElementById(`filter-roadmap`);
+      if (s) s.value = ``;
+      if (p) p.value = `all`;
+      if (c) c.value = `all`;
+      if (r) r.value = `all`;
+      renderProcessTable();
+    }
+
+    function renderPortalChart() {
+      const container = document.getElementById(`portal-chart-container`);
+      if (!container) return;
+
+      const groups = [
+        { key: `direct-fda`, label: `مستقیم در سامانه تخصصی`, count: PROCESSES.filter(function(p) { return p.portal === `direct-fda`; }).length, colorVar: `var(--data-2)` },
+        { key: `national-new`, label: `درگاه ملی (صفحه اصلی)`, count: PROCESSES.filter(function(p) { return p.portal === `national-new`; }).length, colorVar: `var(--data-1)` },
+        { key: `national-legacy`, label: `درگاه ملی (شناسه یکتا)`, count: PROCESSES.filter(function(p) { return p.portal === `national-legacy`; }).length, colorVar: `var(--data-3)` }
+      ];
+      const maxCount = Math.max.apply(null, groups.map(function(g) { return g.count; }).concat([1]));
+
+      const svgWidth = 540;
+      const barStart = 210;
+      const barMaxW = 220;
+      const rowH = 56;
+      const topPad = 24;
+
+      const gridLines = [0, 3, 6, 9].map(function(tick) {
+        const x = barStart + (tick / Math.max(maxCount, 9)) * barMaxW;
+        return `
+          <line x1="${x}" y1="12" x2="${x}" y2="195" stroke="var(--outline-variant)" stroke-width="1" />
+          <text x="${x}" y="214" text-anchor="middle" fill="var(--on-surface-variant)" font-size="12" font-family="var(--font-label)">${tick}</text>
+        `;
+      }).join(``);
+
+      const barsSvg = groups.map(function(g, idx) {
+        const y = topPad + idx * rowH;
+        const w = Math.max(18, (g.count / Math.max(maxCount, 9)) * barMaxW);
+        return `
+          <g class="chart-bar-group" tabindex="0" role="button"
+             aria-label="فیلتر بر اساس ${g.label} (${g.count} فرآیند)"
+             onclick="filterByPortalFromChart('${g.key}')"
+             onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();filterByPortalFromChart('${g.key}');}">
+            <text x="${barStart - 12}" y="${y + 21}" text-anchor="end" direction="rtl" fill="var(--on-surface)" font-size="13" font-weight="600" font-family="var(--font-label)">${g.label}</text>
+            <rect class="bar-fill" x="${barStart}" y="${y}" width="${w}" height="32" rx="4" fill="${g.colorVar}" />
+            <text x="${barStart + w + 10}" y="${y + 21}" text-anchor="start" direction="rtl" fill="var(--on-surface)" font-size="13" font-weight="800" font-family="var(--font-headline)">${g.count} فرآیند</text>
+          </g>
+        `;
+      }).join(``);
+
+      container.innerHTML = `
+        <svg class="svg-chart" viewBox="0 0 ${svgWidth} 230" dir="ltr" role="img" aria-label="نمودار تعداد فرآیندها به تفکیک بستر شروع">
+          ${gridLines}
+          <line x1="${barStart}" y1="12" x2="${barStart}" y2="195" stroke="var(--outline)" stroke-width="1.5" />
+          ${barsSvg}
+        </svg>
+      `;
+    }
+
+    function renderProcessTable() {
+      const container = document.getElementById(`process-table-container`);
+      const countLabel = document.getElementById(`table-count-label`);
+      if (!container) return;
+
+      const searchEl = document.getElementById(`search-process`);
+      const portalEl = document.getElementById(`filter-portal`);
+      const commEl = document.getElementById(`filter-commission`);
+      const rmEl = document.getElementById(`filter-roadmap`);
+
+      const q = searchEl ? searchEl.value.trim() : ``;
+      const portalVal = portalEl ? portalEl.value : `all`;
+      const commVal = commEl ? commEl.value : `all`;
+      const rmVal = rmEl ? rmEl.value : `all`;
+      const contextLabel = document.getElementById(`table-context-note`);
+      if (contextLabel) {
+        const selected = ROADMAPS.find(function(rm) { return String(rm.id) === rmVal; });
+        contextLabel.textContent = selected ? `فیلتر فعال: نقشه راه ${selected.id} — ${selected.shortTitle}` : `نمایش همه نقشه‌های راه`;
+      }
+
+      const filtered = PROCESSES.filter(function(item) {
+        if (portalVal !== `all` && item.portal !== portalVal) return false;
+        if (commVal !== `all` && item.commission !== commVal) return false;
+        if (rmVal !== `all` && String(item.roadmap) !== rmVal) return false;
+        if (q) {
+          const hay = `${item.name} ${item.portalLabel} ${item.path} ${item.rule}`;
+          if (hay.indexOf(q) === -1) return false;
+        }
+        return true;
+      });
+
+      if (countLabel) {
+        countLabel.textContent = `فهرست فرآیندهای سامانه (نمایش ${filtered.length} از ${PROCESSES.length} فرآیند)`;
+      }
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <strong>هیچ فرآیندی با فیلترهای فعلی یافت نشد.</strong>
+            <span>عبارت جستجو را تغییر دهید یا فیلترهای بستر و کمیسیون را بازنشانی کنید.</span>
+            <button type="button" class="btn btn-secondary" onclick="resetFilters()">نمایش همه فرآیندها</button>
+          </div>
+        `;
+        return;
+      }
+
+      const rowsHtml = filtered.map(function(item) {
+        const portalStatus = item.portal === `direct-fda` ? `ok` : (item.portal === `national-legacy` ? `warn` : `info`);
+        const commChip = item.commission === `yes`
+          ? `<span class="chip" data-status="alert">نیازمند کمیسیون</span>`
+          : `<span class="chip" data-status="ok">بدون کمیسیون</span>`;
+
+        return `
+          <tr>
+            <td><strong>${item.name}</strong></td>
+            <td><span class="chip" data-status="${portalStatus}">${item.portalLabel}</span></td>
+            <td>${item.path}</td>
+            <td>${commChip}</td>
+            <td>${item.rule}</td>
+            <td>
+              <button type="button" class="btn btn-ghost" onclick="jumpToRoadmap(${item.roadmap})">
+                <span>نقشه راه ${item.roadmap}</span>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join(``);
+
+      container.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>عنوان فرآیند</th>
+              <th>بستر شروع</th>
+              <th>مسیر در سامانه تخصصی</th>
+              <th>وضعیت کمیسیون</th>
+              <th>شرط و نکته کلیدی</th>
+              <th>پیمایش</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHtml}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function selectScenario(scenarioId) {
+      appState.selectedScenarioId = scenarioId;
+      renderDecisionHelper();
+      persistState();
+    }
+
+    function renderDecisionHelper() {
+      const optionsEl = document.getElementById(`decision-scenarios`);
+      const resultEl = document.getElementById(`decision-result`);
+      if (!optionsEl || !resultEl) return;
+
+      const selected = DECISION_SCENARIOS.find(function(s) { return s.id === appState.selectedScenarioId; }) || DECISION_SCENARIOS[0];
+
+      optionsEl.innerHTML = DECISION_SCENARIOS.map(function(sc) {
+        const isPressed = sc.id === selected.id;
+        return `
+          <button type="button"
+                  class="scenario-btn"
+                  aria-pressed="${isPressed ? `true` : `false`}"
+                  onclick="selectScenario('${sc.id}')">
+            <span>${sc.label}</span>
+            <i data-lucide="chevron-left" width="16" height="16" aria-hidden="true"></i>
+          </button>
+        `;
+      }).join(``);
+
+      resultEl.innerHTML = `
+        <div class="banner-chips">
+          <span class="chip" data-status="ok">مسیر پیشنهادی</span>
+          <span class="chip" data-status="info">نقشه راه ${selected.roadmapId}</span>
+        </div>
+        <div><strong>نقطه شروع:</strong> ${selected.portal}</div>
+        <div><strong>مسیر در سامانه تخصصی:</strong> ${selected.fdaPath}</div>
+        <div><strong>نکته اجرایی:</strong> ${selected.note}</div>
+        <div><strong>هشدار خطا:</strong> ${selected.trap}</div>
+        <div>
+          <button type="button" class="btn btn-primary" onclick="jumpToRoadmap(${selected.roadmapId})">
+            <span>باز کردن نقشه راه ${selected.roadmapId}</span>
+            <i data-lucide="arrow-up" width="16" height="16" aria-hidden="true"></i>
+          </button>
+        </div>
+      `;
+
+      refreshIcons();
+    }
+
+    function selectRole(roleId) {
+      appState.selectedRoleId = roleId;
+      renderRolesExplorer();
+      persistState();
+    }
+
+    function renderRolesExplorer() {
+      const btnsEl = document.getElementById(`role-buttons`);
+      const boxEl = document.getElementById(`role-detail-box`);
+      if (!btnsEl || !boxEl) return;
+
+      const activeRole = ROLES.find(function(r) { return r.id === appState.selectedRoleId; }) || ROLES[0];
+
+      btnsEl.innerHTML = ROLES.map(function(role) {
+        const pressed = role.id === activeRole.id;
+        return `
+          <button type="button"
+                  class="role-filter-btn"
+                  aria-pressed="${pressed ? `true` : `false`}"
+                  onclick="selectRole('${role.id}')">
+            ${role.name}
+          </button>
+        `;
+      }).join(``);
+
+      boxEl.innerHTML = `
+        <div class="banner-chips">
+          <span class="chip" data-status="info">${activeRole.name}</span>
+          <span class="chip" data-status="ok">حضور در: ${activeRole.roadmaps}</span>
+        </div>
+        <p class="step-desc">${activeRole.desc}</p>
+        <div class="kpi-caption"><strong>مرز اختیار / نکته کلیدی:</strong> ${activeRole.limit}</div>
+      `;
+    }
+
+    function handleResetChecklist(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `برای تأیید بازنشانی، دوباره کلیک کنید`;
+        return;
+      }
+      btn.dataset.armed = `false`;
+      btn.textContent = `بازنشانی چک‌لیست‌های ذخیره‌شده`;
+      appState.checkedItems = {};
+      renderRoadmapsArea();
+      persistState();
+    }
+
+    async function initDashboard() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object`) {
+            if (typeof saved.activeRoadmapId === `number`) appState.activeRoadmapId = saved.activeRoadmapId;
+            if (typeof saved.activeStepIndex === `number`) appState.activeStepIndex = saved.activeStepIndex;
+            if (saved.checkedItems && typeof saved.checkedItems === `object`) appState.checkedItems = saved.checkedItems;
+            if (typeof saved.selectedRoleId === `string`) appState.selectedRoleId = saved.selectedRoleId;
+            if (typeof saved.selectedScenarioId === `string`) appState.selectedScenarioId = saved.selectedScenarioId;
+          }
+        }
+      } catch (e) {
+        // Fallback silently to default state
+      }
+
+      renderRoadmapsArea();
+      renderPortalChart();
+      renderDecisionHelper();
+      renderProcessTable();
+      renderRolesExplorer();
+      refreshIcons();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    if (document.readyState === `loading`) {
+      document.addEventListener(`DOMContentLoaded`, initDashboard);
+    } else {
+      initDashboard();
+    }
+  </script>
+</body>
+</html>
